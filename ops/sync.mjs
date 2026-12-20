@@ -28,7 +28,7 @@ export default {
     if (attempts >= 3 || (attempts && event.scheduledTime - last.time < 600000)) return;
 
     await env.STATE.put('attempt', JSON.stringify({sha, count: attempts + 1, time: event.scheduledTime}));
-    const result = await fetch(env.DEPLOY_HOOK, { method: 'POST', redirect: 'error' });
+    const result = await fetch(env.DEPLOY_HOOK, { method: 'POST', redirect: 'manual' });
     if (!result.ok || !(await result.json()).success) throw new Error(`Deploy hook: ${result.status}`);
     console.log({event: 'deployment-requested', sha, published});
   }
