@@ -2,91 +2,476 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>音ゲー</title>
-<meta name="claude:search" content="sin x や cos x などの波のグラフが流れてきて、山と谷の頂点が縦線に重なる瞬間にタップするリズムゲーム。ぴったりなら100点。方眼紙のような見た目で、数学の関数グラフを使った音ゲー。">
+<title>INFINITE CHAOS</title>
+<meta name="description" content="関数のグラフに沿って流れる変曲点と極値を打ち分けるリズムゲーム。自分の式でも演奏できます。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--paper:#edf2f5;--grid:#cfdbe2;--grid2:#b4c5d0;--ink:#15314a;--muted:#6b8294;--judge:#0a8f7e;--note:#d6246e;--gold:#d99a00;--card:#fbfdfe;--don:#e5484d;--ka:#2f7fd8;--onc:#fff;
- box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0f1f2a;--grid:#1c3342;--grid2:#2a4a5e;--ink:#dcebf5;--muted:#85a1b4;--judge:#3fdcc2;--note:#ff6196;--gold:#ffd23f;--card:#172c3a;--don:#ff6b6b;--ka:#5aa9ff;--onc:#0f1f2a;color-scheme:dark}}
-:root[data-theme="dark"]{--paper:#0f1f2a;--grid:#1c3342;--grid2:#2a4a5e;--ink:#dcebf5;--muted:#85a1b4;--judge:#3fdcc2;--note:#ff6196;--gold:#ffd23f;--card:#172c3a;--don:#ff6b6b;--ka:#5aa9ff;--onc:#0f1f2a;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-html,body{height:100%;margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;align-items:flex-start;padding:14px 18px;pointer-events:none}
-#formula{font-weight:700;font-size:clamp(20px,4vw,36px);max-width:60vw}
-#stats{text-align:right;font-weight:700;line-height:1.35}
-#stats b{font-size:clamp(26px,5vw,44px);font-variant-numeric:tabular-nums}
-#stats small{color:var(--muted);font-weight:500}
-.ov{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:20px;background:color-mix(in srgb,var(--paper) 80%,transparent);overflow:auto}
-.ov[hidden]{display:none}
-.panel{margin:auto;background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:26px 28px;max-width:460px;width:100%;box-shadow:6px 6px 0 var(--ink)}
-h1{margin:0 0 8px;font-size:28px}
-p{margin:0 0 16px;line-height:1.7;color:var(--muted)}
-.list{display:grid;gap:10px}
-button{font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:4px;padding:10px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%}
-button:hover{background:var(--grid)}
-button:focus-visible{outline:3px solid var(--judge);outline-offset:2px}
-button .f{font-weight:700;font-size:21px}
-button small{color:var(--muted)}
-.big{font-size:64px;font-weight:700;line-height:1;margin:4px 0 10px}
-.row{display:flex;gap:10px;margin-top:16px}
-.custom{margin-top:18px;padding-top:16px;border-top:2px dashed var(--grid2);display:grid;gap:10px}
-.custom input[type=text]{font:inherit;font-weight:700;font-size:20px;padding:8px 10px;border:2px solid var(--ink);border-radius:4px;background:var(--paper);color:var(--ink);-webkit-user-select:text;user-select:text;width:100%;box-sizing:border-box}
-.custom input:focus-visible{outline:3px solid var(--judge);outline-offset:2px}
-.custom label{display:flex;gap:10px;align-items:center;color:var(--muted)}
-.custom input[type=range]{flex:1;accent-color:var(--judge)}
-#err{color:var(--note);min-height:1em}
-.chk{display:flex;gap:8px;align-items:center;margin:0 0 12px;color:var(--ink)}
-.chk input{width:18px;height:18px;accent-color:var(--judge)}
-#pads{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);display:flex;gap:10px;padding:10px 14px}
-#pads[hidden]{display:none}
-.pad{flex:1;flex-direction:column;justify-content:center;align-items:center;height:clamp(64px,11vh,90px);background:var(--c);color:var(--onc);touch-action:none;gap:2px}
-.pad b{font-size:22px}
-.pad small{color:inherit;opacity:.9}
-.row2{display:flex;gap:8px;align-items:stretch}
-.row2 .play{flex:1;min-width:0}
-.row2 .rk{width:auto;flex:none;padding:6px 12px}
-.sub{display:block;font-size:12px;color:var(--muted);font-weight:500}
-h2{margin:0 0 10px;font-size:20px}
-.rl{margin:0 0 6px;padding:0;list-style:none;display:grid;gap:4px}
-.rl li{display:grid;grid-template-columns:2em 1fr auto;gap:8px;padding:4px 6px;border-bottom:1px dashed var(--grid2)}
-.rl li.me{background:var(--grid);font-weight:700}
-.rl b{font-variant-numeric:tabular-nums}
-.sec{margin:18px 0 8px;font-weight:700}
-.sg{display:grid;gap:14px}
-.sl{display:grid;gap:4px}
-.sl>span{font-weight:700}
-.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ctl button{width:auto;justify-content:center;padding:6px 12px}
-.ctl button.on{background:var(--ink);color:var(--paper)}
-.ctl input[type=range]{flex:1;min-width:120px;accent-color:var(--judge)}
-.val{min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
-.nick{display:flex;gap:8px;align-items:center;margin:0 0 10px;color:var(--muted)}
-.nick input{font:inherit;padding:6px 8px;border:2px solid var(--ink);border-radius:4px;background:var(--paper);color:var(--ink);-webkit-user-select:text;user-select:text;flex:1;min-width:0}
+:root{
+ color-scheme:dark;--paper:#09091a;--card:#17172c;--row:#17182ef2;--line:#373753;--ink:#faf9ff;--muted:#b2b1ce;
+ --accent:#bc96ff;--active:#382162;--grid:#21203c;--grid2:#484564;--judge:#c69bff;--note:#ff647f;--gold:#ffdc6b;
+ --don:#ff558e;--ka:#35e4ff;--mint:#4ff2cb;--blue:#71bdff;--hard:#ff78ac;
+ --gap:clamp(16px,2.5vw,38px);--wide:min(91vw,1240px);--display:"Arial Black","Segoe UI",Arial,sans-serif;
+ --pad:clamp(16px,2vw,30px);--bar:clamp(62px,9vh,84px);--bottom:clamp(54px,8vh,74px);
+}
+:root[data-theme=light]{
+ color-scheme:light;--paper:#f1f0ff;--card:#fff;--row:#ffffffed;--line:#cdcce3;--ink:#1d193c;--muted:#5e597d;
+ --accent:#7035cc;--active:#eee3ff;--grid:#ded8f3;--grid2:#afa8ce;--judge:#8346eb;--note:#cf2250;--gold:#a06706;
+ --don:#e71b66;--ka:#007fae;--mint:#008671;--blue:#2665cf;--hard:#cf2464;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font:600 15px/1.5 "Segoe UI","Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;color:var(--ink);background:var(--paper);user-select:none;touch-action:manipulation}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+button,input{font:inherit;color:inherit;accent-color:#a35aff}
+button{display:inline-flex;gap:9px;align-items:center;justify-content:center;cursor:pointer;background:var(--row);border:1px solid var(--line);border-radius:10px;padding:10px 16px;transition:background-color .16s,border-color .16s,box-shadow .16s,transform .16s}
+button:hover{border-color:var(--accent);background-color:var(--active)}
+button:active{transform:scale(.98)}
+:focus-visible{outline:3px solid var(--ka);outline-offset:2px}
+svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icons{position:absolute;width:0;height:0}
+.display{font:italic 900 1em/1.1 var(--display);letter-spacing:-.045em}
+#menu{position:fixed;inset:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;isolation:isolate;overflow:auto;
+ background:radial-gradient(ellipse at 5% 32%,#7036ff2e,transparent 53%),radial-gradient(ellipse at 95% 85%,#3732bb30,transparent 55%),var(--paper)}
+#menu:before,#menu:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+#menu:before{background:url("data:image/svg+xml,%3Csvg width='504' height='338' xmlns='http://www.w3.org/2000/svg' fill='%23b191ff'%3E%3Ccircle cx='59' cy='56' r='1.6'/%3E%3Ccircle cx='95' cy='272' r='1'/%3E%3Ccircle cx='359' cy='165' r='1.5'/%3E%3Ccircle cx='431' cy='105' r='1'/%3E%3Cpath d='M25 194l4 -7 4 7 -4 7z M308 24l2 -4 2 4 -2 4z'/%3E%3C/svg%3E"),linear-gradient(125deg,transparent 9%,#8753ff38 9.08%,transparent 9.12% 10%,#8753ff21 10.08%,transparent 10.12% 87%,#5262e548 87.08%,transparent 87.13%);opacity:.68}
+#menu:after{position:fixed;top:60%;background:linear-gradient(90deg,#8968ff36 1px,transparent 1px),linear-gradient(#8968ff36 1px,transparent 1px);background-size:70px 48px;transform:perspective(240px) rotateX(52deg) scale(1.6);mask-image:linear-gradient(transparent,#000);transform-origin:center 80%}
+header,footer{background:color-mix(in srgb,var(--paper) 84%,transparent);flex:none}
+header{border-bottom:1px solid var(--line)}
+.wrap,main{width:var(--wide);margin:auto}
+.wrap,.actions,.title,.controls,.guide,.hint,.brand{display:flex;align-items:center}
+.wrap,.title,.controls{justify-content:space-between}
+header .wrap{height:var(--bar)}
+.brand{gap:10px;font-size:clamp(21px,2.1vw,31px);letter-spacing:-.055em;transform:skew(-3deg)}
+.brand em{font-style:inherit;color:var(--accent)}
+.brand svg{width:1.56em;height:1.38em;filter:drop-shadow(0 0 10px #9045ff6b)}
+.actions,.controls{gap:12px}
+.actions button,.controls button{font-size:14px;font-weight:700;padding:9px 16px;background:color-mix(in srgb,var(--row) 75%,transparent)}
+.actions button:hover,.controls button:hover{background:var(--active)}
+main{display:flex;flex-direction:column;min-height:464px;max-height:800px;flex:1;padding:clamp(18px,3.3vh,38px) 0}
+.title{margin-bottom:clamp(14px,2.5vh,28px)}
+h1.display{font-size:clamp(28px,2.65vw,40px);display:flex;align-items:center;gap:14px;letter-spacing:-.035em}
+h1:before,h2:before{content:"";width:.17em;height:.85em;transform:skewX(-18deg);background:#a169ff;box-shadow:.28em 0 #6645c8;margin:0 .34em 0 .14em}
+h1 small{font:700 14px "Yu Gothic UI",sans-serif;color:var(--muted);letter-spacing:.1em;align-self:flex-end;margin-bottom:3px}
+.controls{gap:24px;font-size:14px}
+.controls button{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.fx{font:italic bold 19px Georgia}
+.chk{display:flex;align-items:center;gap:12px;cursor:pointer}
+.chk input{appearance:none;cursor:pointer;width:42px;height:24px;background:var(--line);border-radius:20px;margin:0;padding:4px;transition:background .2s}
+.chk input:before{content:"";display:block;background:white;border-radius:50%;width:16px;height:16px;transition:transform .2s}
+.chk input:checked{background:#914cff;box-shadow:0 0 15px #873aff45}
+.chk input:checked:before{transform:translateX(18px)}
+.library{display:grid;grid-template-columns:46fr 54fr;gap:var(--gap);min-height:0;flex:1}
+.selection{display:flex;flex-direction:column;min-width:0;gap:clamp(12px,2vh,22px)}
+.jacket{display:flex;flex-direction:column;position:relative;flex:1;border-radius:18px;overflow:hidden;box-shadow:0 10px 42px #06031950,0 0 24px #834eff25;background:var(--card);border:1px solid #ac82ff85}
+.cover{position:relative;display:flex;flex-direction:column;justify-content:flex-end;flex:1;isolation:isolate;background:#110e28;color:white;overflow:hidden}
+.art{display:block;position:relative;isolation:isolate;overflow:hidden;container-type:size}
+.art:before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max(100%,161cqh);aspect-ratio:1.61;background:url(art/tracks.webp) var(--x) var(--y)/304% 408%}
+.art.first:before{width:max(100%,150cqh);aspect-ratio:1.5;background:url(art/pulse.webp) center/cover}
+#coverArt{position:absolute;inset:0;z-index:-2}
+.cover:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0d0921 0%,#0d0921df 16%,#0d092160 38%,transparent 62%)}
+.trackTag{display:flex;align-items:center;gap:8px;position:absolute;left:18px;top:17px;background:#0a071eca;color:#fff;padding:6px 13px;font:italic 900 13px var(--display);letter-spacing:.07em;border-radius:6px;border:1px solid #d3caff6e}
+.trackTag svg{color:#cba6ff;width:16px;height:16px}
+#song{font:italic 800 clamp(34px,3.7vw,56px)/1.22 "Segoe UI",Arial,sans-serif;margin:0 var(--pad);text-shadow:0 3px 20px #110824;overflow-wrap:anywhere}
+#song.long{font-size:clamp(21px,2.15vw,34px)}
+#wave{margin:3px 0 10px;width:100%;height:clamp(44px,8.4vh,82px);stroke-width:2;overflow:visible}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);padding:clamp(10px,1.8vh,19px) 0;border-top:1px solid var(--line);background:linear-gradient(130deg,#a47fff0d,transparent)}
+.fact{display:grid;gap:4px;text-align:center;align-content:center;line-height:1.2}
+.fact+.fact{border-left:1px solid var(--line)}
+.fact span{color:var(--muted);font-size:12px;display:flex;gap:7px;align-items:center;justify-content:center}
+.fact svg{color:var(--accent);width:16px;height:16px}
+.fact:last-child svg{color:var(--gold)}
+.fact b{font-size:clamp(19px,2.6vh,26px);font-weight:800;font-variant-numeric:tabular-nums}
+.primary{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(108deg,#6233ed,#9947ff 57%,#c043f6);border:1px solid #ce92ff;color:white;box-shadow:inset 0 1px 1px #ffffff4d,0 5px 25px #8434ff47;font-weight:800;letter-spacing:.07em}
+.primary:before,.primary:after{content:"";position:absolute;inset:-1px 0;z-index:-1;width:22%;background:repeating-linear-gradient(115deg,transparent 0 8px,#fff2 8px 13px);mask-image:linear-gradient(90deg,#000,transparent)}
+.primary:after{left:auto;transform:rotate(180deg)}
+.primary:hover{filter:brightness(1.13);box-shadow:0 4px 36px #8434ff80}
+#play{height:clamp(58px,8.8vh,86px);font-size:clamp(22px,2.8vh,30px);border-radius:14px;gap:14px}
+.primary svg{fill:currentColor;width:1em;height:1em}
+#play kbd{position:absolute;right:24px;background:#38148955;border-color:#fff7;color:white;letter-spacing:.04em}
+.list{--space:clamp(8px,1.18vh,14px);overflow:auto;min-height:0;display:flex;flex-direction:column;gap:var(--space);margin:-3px -12px -3px -3px;padding:3px 8px 3px 3px;scrollbar-width:thin;scrollbar-color:#8969db50 transparent;overscroll-behavior:contain}
+.track{position:relative;display:grid;text-align:left;grid-template-columns:2em auto minmax(0,1fr) auto 24px;padding:8px clamp(12px,1.3vw,22px);gap:clamp(10px,1.25vw,21px);border-radius:13px;flex:none;height:max(66px,calc((100% - 5 * var(--space)) / 6));box-shadow:0 5px 12px #05041a16}
+.track .art{height:100%;aspect-ratio:1;border-radius:7px;box-shadow:inset 0 0 0 1px #ffffff18}
+.track[aria-pressed=true]{background:linear-gradient(106deg,#8843ff3b,#883bff12),var(--active);border-color:#be89ff;box-shadow:inset 0 0 0 1px #a765ff,inset 0 0 20px #a259ff30,0 0 16px #7d41ea30}
+.track:hover{background-color:var(--active)}
+.track[aria-pressed=true]:focus-visible{outline:none}
+.track .num{font-size:18px;color:var(--muted);text-align:center}
+.track[aria-pressed=true] .num{color:var(--accent)}
+.f{font-size:clamp(17px,1.55vw,24px);font-weight:700;line-height:1.22;overflow-wrap:anywhere}
+.f.long{font-size:clamp(15px,1.3vw,21px)}
+.level{display:grid;gap:6px;justify-items:end;font:italic 900 12px/1 var(--display);letter-spacing:.06em;color:var(--level)}
+.level i{display:flex;gap:3px;transform:skewX(-16deg)}
+.level b{width:10px;height:6px;background:currentColor;border-radius:1px}
+.level b.off{background:var(--muted);opacity:.22}
+.arrow{color:var(--muted);width:18px;justify-self:end}
+.equalizer{display:none;height:22px;align-items:center;gap:3px;justify-content:center}
+.equalizer i{background:var(--accent);width:3px;height:100%;border-radius:4px;animation:bounce .7s infinite alternate ease-in-out}
+.equalizer i:nth-child(2){animation-delay:-.45s}
+.equalizer i:nth-child(3){animation-delay:-.25s}
+.equalizer i:nth-child(4){animation-delay:-.6s}
+[aria-pressed=true] .equalizer{display:flex}
+[aria-pressed=true] .arrow{display:none}
+@keyframes bounce{0%{transform:scaleY(.25)}100%{transform:scaleY(1)}}
+footer{border-top:1px solid var(--line)}
+footer .wrap{height:var(--bottom);font-size:13px;color:var(--muted)}
+.guide{gap:26px}
+.hint{gap:6px}
+kbd{font:700 13px/1 "Segoe UI",sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:25px;padding:5px 7px;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;background:var(--card);color:var(--ink)}
+.mark{display:inline-block;width:14px;height:14px;color:var(--don);background:currentColor;border-radius:100%;box-shadow:0 0 12px color-mix(in srgb,currentColor 42%,transparent),inset 0 0 0 2px #fff6;margin:0 4px}
+.diamond{color:var(--ka);border-radius:2px;transform:rotate(45deg);width:12px;height:12px}
+.keys{display:flex;gap:4px;margin-left:4px}
+
+/* Play field */
+#c{width:100%;height:100%;display:block;touch-action:none;background:radial-gradient(ellipse at 28% 48%,#8540ff20,transparent 65%)}
+#hud{pointer-events:none;position:fixed;top:env(safe-area-inset-top);left:0;right:0;padding:12px var(--pad);display:flex;align-items:center;gap:var(--pad);background:var(--paper);border-bottom:1px solid var(--line)}
+#hud button{pointer-events:auto;padding:10px}
+#formula{flex:1;font-weight:800;font-size:clamp(18px,2.5vw,34px);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud .fact{min-width:5em}
+#hud .fact b{font:italic 900 clamp(21px,2.6vw,36px)/1 var(--display);color:var(--accent)}
+#hud .fact:has(#avg) b{color:var(--ink)}
+#hud .fact span{font-size:11px;letter-spacing:.1em}
+#progress{position:absolute;bottom:-3px;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--ka),#a265ff,var(--don));box-shadow:0 0 14px #bd82ff}
+#pads{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom);display:flex;gap:12px;padding:12px var(--pad)}
+.pad{flex:1;min-width:0;height:clamp(68px,11vh,100px);background:linear-gradient(0deg,color-mix(in srgb,var(--c) 19%,transparent),transparent),var(--card);color:var(--c);border:1px solid var(--c);border-bottom:5px solid var(--c);touch-action:none}
+.pad .mark{scale:1.45;margin-right:10px}
+.pad b{font-size:clamp(18px,2vw,28px)}
+.pad small{color:var(--ink);margin-left:8px;overflow-wrap:anywhere}
+.pad.hit{animation:hit .2s ease-out}
+@keyframes hit{from{box-shadow:inset 0 0 52px var(--c);transform:scale(.985)}}
+#feedback{position:fixed;left:28%;top:17%;transform:translateX(-50%);text-align:center;pointer-events:none;line-height:1.2;text-shadow:0 0 10px var(--paper),0 2px 3px var(--paper)}
+#call{font-size:clamp(22px,3.3vw,52px);display:block;letter-spacing:0}
+#detail{font-weight:800;font-size:clamp(13px,1.4vw,20px);color:var(--ink)}
+/* Dialogs and result */
+dialog,.panel{width:min(92vw,540px);background:var(--card);color:var(--ink);border:1px solid #ab80ff90;border-radius:18px;padding:var(--pad);box-shadow:0 15px 80px #07052080}
+dialog{max-height:88dvh;scrollbar-width:thin}
+dialog::backdrop,#result{background:#050317bb;backdrop-filter:blur(12px)}
+h2{display:flex;align-items:center;gap:10px;font-size:23px;margin:0 0 20px}
+.close{padding:6px;margin-left:auto}
+.row{display:flex;gap:12px;margin-top:22px}
+.row button{flex:1;padding:14px 6px}
+p{margin:12px 0 0;line-height:1.8;color:var(--muted)}
+#help .hint{margin-top:18px}
+#help small{color:var(--muted);margin-left:auto}
+.custom,.sg,.sl{display:grid;gap:16px}
+.sl{gap:8px}
+.ctl,.custom label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctl button{padding:8px 12px;flex:auto;font-size:14px}
+.ctl .on{color:var(--accent);background:var(--active);border-color:var(--accent)}
+.ctl input,.custom input[type=range]{flex:1;min-width:80px}
+.val{min-width:4.5em;text-align:right;color:var(--accent)}
+#set .row{position:sticky;bottom:calc(-1 * var(--pad));background:var(--card);padding:12px 0;border-top:1px solid var(--line)}
+#expr{background:var(--paper);border-radius:8px;border:1px solid var(--line);padding:10px 14px;min-width:0;font-size:20px;user-select:text}
+#err{color:var(--note)}
+#err:empty{display:none}
+#result{position:fixed;inset:0;display:flex;overflow:auto;padding:16px}
+.panel{margin:auto;text-align:center;animation:reveal .36s ease-out}
+@keyframes reveal{from{opacity:0;transform:translateY(12px)}}
+#rf{font-size:21px;overflow-wrap:anywhere}
+.scoreline{display:flex;gap:28px;align-items:center;justify-content:center;margin:16px auto 26px}
+#rank{font-size:clamp(74px,12vw,124px);color:var(--gold);text-shadow:0 0 30px #fda31352}
+#rs{font-size:clamp(38px,7vw,64px)}
+#rd{margin-top:15px;color:var(--accent)}
+@media(max-width:1020px){
+ :root{--wide:94vw}
+ .library{grid-template-columns:43fr 57fr}
+ .track{padding:7px 10px;gap:9px;grid-template-columns:1.6em auto minmax(0,1fr) auto 20px}
+ .guide{gap:14px}
+ #play kbd{display:none}
+ #wave{height:min(6.3vh,5.4vw)}
+ .level b{width:8px}
+ .level{font-size:11px}
+}
+@media(max-width:760px){
+ :root{--wide:92vw;--bar:58px;--bottom:48px}
+ main{min-height:590px;padding:12px 0}
+ .title{margin-bottom:12px;gap:8px}
+ .brand{gap:6px;font-size:min(5vw,19px)}
+ .actions,.controls{gap:8px}
+ .actions button,.controls button{padding:6px 9px;font-size:12px;gap:5px}
+ .actions svg{width:17px}
+ h1.display{font-size:20px;gap:6px}
+ h1 small,.hint.desktop,.guide.desktop,#play kbd{display:none}
+ .controls{font-size:12px}
+ .chk{gap:6px}
+ .chk input{width:34px;height:20px;padding:3px}
+ .chk input:checked:before{transform:translateX(14px)}
+ .chk input:before{width:14px;height:14px}
+ .library{display:flex;flex-direction:column;gap:14px}
+ .selection{flex:none;gap:10px}
+ .jacket{flex:none;height:clamp(215px,35dvh,325px);border-radius:12px}
+ .trackTag{top:12px;left:12px;font-size:11px;padding:4px 9px}
+ .cover .art.first:before{top:0;transform:translate(-50%,-18%) translateY(18cqh)}
+ #song{font-size:30px}
+ #wave{height:42px;margin:0 0 6px}
+ .facts{padding:8px 0}
+ .fact{gap:3px}
+ .fact b{font-size:17px}
+ .fact span{font-size:10px;gap:4px}
+ .fact svg{width:13px;height:13px}
+ #play{height:49px;font-size:19px;border-radius:10px}
+ .track{height:63px;gap:8px;padding:6px 9px;grid-template-columns:1.3em auto minmax(0,1fr) auto 20px}
+ .track .num{font-size:14px}
+ .f{font-size:16px}
+ .f.long{font-size:14px}
+ .level{font-size:10px}
+ .level b{width:7px;height:5px}
+ .list{margin-right:-5px;padding-right:3px;overscroll-behavior:auto}
+ footer .wrap{justify-content:center}
+ #hud{padding:10px;gap:9px}
+ #hud .fact{min-width:3.5em}
+ #hud button{padding:6px}
+ #hud .fact span{font-size:10px;letter-spacing:0}
+ #pads{padding:8px;gap:8px}
+ .pad{flex-wrap:wrap;align-content:center;gap:2px;padding:4px}
+ .pad small{width:100%;margin:0;font-size:11px}
+ .pad .mark{scale:1}
+ .row button{font-size:13px}
+}
+@media(max-width:510px){
+ h1.display{font-size:0}
+ h1 small{display:block;font-size:17px;letter-spacing:0;color:var(--ink);margin:0}
+ .controls{gap:12px}
+ .controls button{padding:5px 9px}
+ .actions button{font-size:0;gap:0;padding:7px}
+ .actions svg{width:20px}
+
+}
+@media(max-width:355px){
+ .controls,.chk{gap:5px;font-size:11px}
+ .controls button{padding:5px;font-size:11px}
+ .title,.controls button{white-space:nowrap}
+ h1 small{font-size:15px}
+ .fx{font-size:16px}
+ .track{gap:5px}
+ .level{font-size:9px}
+ .f.long{font-size:13px}
+}
+@media(min-width:761px) and (max-height:670px){
+ .track{height:calc((100% - 4 * var(--space)) / 5)}
+ .cover .art.first:before{top:0;transform:translate(-50%,-18%) translateY(18cqh)}
+}
+@media(max-height:550px){
+ #hud{padding:5px 10px}
+ #feedback{top:20%}
+ #call{font-size:19px}
+ #pads{padding:4px}
+ .pad{height:48px;border-bottom-width:2px}
+ .pad small{font-size:10px}
+}
+/* Title stage */
+#intro{position:fixed;inset:0;isolation:isolate;overflow:hidden;cursor:pointer;color:white;background:#0c0521;z-index:2}
+#intro:before,#intro:after,.sweep,#stageFX{position:absolute;inset:0;content:"";pointer-events:none}
+#intro:before{background:url(art/pulse.webp) center 31%/cover;left:71%;width:max(110vw,157vh);transform:translateX(-50%);mask-image:linear-gradient(90deg,transparent,#000 24%);animation:lightsOn 1.1s ease-out}
+#intro:after{background:linear-gradient(90deg,#0e0623ed,#17083a99 34%,transparent 65%),linear-gradient(0deg,#070318ee,transparent 26%),radial-gradient(ellipse at 28% 48%,#7538ff6b,transparent 57%)}
+#stageFX{z-index:1;width:100%;height:100%}
+.titleArt{position:absolute;z-index:2;width:min(55vw,95dvh);left:31%;top:49%;transform:translate(-50%,-50%);text-align:center;container-type:inline-size}
+#wordmark{fill:white;stroke:none;width:100%;height:auto;overflow:visible;transform:rotate(-5deg);filter:drop-shadow(0 5px 0 #110833) drop-shadow(0 4px 22px #9029ff78)}
+.infinity{animation:ignite .62s .12s backwards;filter:drop-shadow(0 0 10px #a652ff)}
+.typeTop,.typeBottom{transform-box:fill-box;transform-origin:center;animation:lockIn .48s .32s cubic-bezier(.14,.85,.26,1.1) backwards;--from:-58%}
+.typeBottom{animation-delay:.5s;--from:58%}
+.sheen{opacity:0;animation:shine 5.5s 1s infinite both}
+.glint{transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px white);animation:gleam 2s .9s infinite alternate both}
+.lateGlint{animation-delay:1.6s}
+.reading{display:flex;align-items:center;justify-content:center;gap:2.2cqw;font:bold 2.5cqw/1.5 "Yu Gothic",sans-serif;letter-spacing:.42em;transform:rotate(-5deg) translateY(-2.3cqw);text-shadow:0 0 8px #944bff;animation:ignite .5s .74s backwards}
+.reading:before,.reading:after{content:"";height:2px;width:17%;background:linear-gradient(90deg,transparent,#78eeff)}
+.reading:after{background:linear-gradient(90deg,#f989ff,transparent)}
+#enterTitle{position:relative;display:inline-grid;place-items:center;width:54%;height:9cqw;border:none;padding:0;margin-top:7.6cqw;background:none;color:white;filter:drop-shadow(0 0 14px #a549ffa1);animation:ignite .46s .94s backwards}
+#enterTitle:before,#enterTitle:after{content:"";position:absolute;inset:0;transform:skew(-20deg);background:linear-gradient(100deg,#70f4ff,#f4ebff 48%,#ff61fa);box-shadow:0 0 2px white}
+#enterTitle:after{inset:2px;background:linear-gradient(100deg,#2c237b,#7929ea 53%,#6e188f);box-shadow:inset 0 0 1.7cqw #a365ff}
+#enterTitle span{position:relative;z-index:1;font-size:4.1cqw;letter-spacing:.04em;line-height:1;animation:throb 1.25s infinite alternate}
+#enterTitle span:before,#enterTitle span:after{content:"";position:absolute;top:14%;height:72%;aspect-ratio:1.15;background:currentColor;clip-path:polygon(0 0,30% 0,65% 50%,30% 100%,0 100%,35% 50%,38% 0,68% 0,100% 50%,68% 100%,38% 100%,71% 50%,38% 0,35% 50%)}
+#enterTitle span:before{right:113%;color:#7ff8ff}
+#enterTitle span:after{left:113%;transform:rotate(180deg);color:#ffadf6}
+#enterTitle:hover{filter:brightness(1.22) drop-shadow(0 0 18px #b44dff);transform:scale(1.035)}
+#enterTitle:active{transform:scale(.98)}
+.startHint{font-size:clamp(11px,1.95cqw,19px);letter-spacing:.14em;margin-top:2cqw;text-shadow:0 1px 6px #100129;animation:ignite .55s 1.08s backwards}
+.sweep{z-index:3;left:-50%;right:-50%;transform:translateX(-100%) skewX(-22deg);background:linear-gradient(90deg,transparent 10%,#9a69ff 37%,#fff 49%,#8cefff 54%,#8634ff80 60%,transparent 83%)}
+.leaving .sweep{animation:cutAcross .56s ease-in-out forwards}
+.leaving .titleArt{animation:launch .38s ease-in forwards}
+#returnTitle{background:none;border:0;padding:0}
+#returnTitle:hover{filter:brightness(1.16)}
+@keyframes lightsOn{from{opacity:.12}to{opacity:1}}
+@keyframes ignite{from{opacity:0;filter:brightness(3)}to{opacity:1}}
+@keyframes lockIn{0%{translate:var(--from);opacity:0;scale:1.13}65%{opacity:1;filter:brightness(1.85)}100%{translate:0;scale:1}}
+@keyframes shine{0%{transform:translateX(-150px);opacity:0}4%{opacity:.9}19%,100%{transform:translateX(1050px);opacity:0}}
+@keyframes gleam{0%{scale:0;opacity:0}38%{scale:1.12;opacity:1}100%{scale:.42;opacity:.8}}
+@keyframes throb{to{text-shadow:0 0 12px #fff9;opacity:.76}}
+@keyframes cutAcross{to{transform:translateX(100%) skewX(-22deg)}}
+@keyframes launch{40%{transform:translate(-50%,-50%) scale(.96)}100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
+@media(max-aspect-ratio:1/1){
+ #intro:before{inset:0 0 0 50%;width:100%;background-position:58% top;background-size:auto max(80dvh,68vw);background-repeat:no-repeat;mask-image:linear-gradient(#000 47%,transparent 82%)}
+ #intro:after{background:linear-gradient(0deg,#09031d 1%,#1d0633b5 35%,transparent 65%)}
+ .titleArt{width:min(90vw,61dvh);left:50%;top:63%}
+ #enterTitle{width:62%;height:11cqw;margin-top:8cqw}
+ #enterTitle span{font-size:4.7cqw}
+ .startHint{margin-top:3cqw}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="ic-help" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17v.1"/></symbol>
+<symbol id="ic-gear" viewBox="0 0 24 24"><path d="M9 5 10 2h4l1 3 2 1 3-.5 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5L2 15l2-2v-2L2 9l2-3.5L7 6Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></symbol>
+<symbol id="ic-note" viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0"/></symbol>
+<symbol id="ic-clock" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2"/></symbol>
+<symbol id="ic-cup" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5M8 21h8"/></symbol>
+<symbol id="ic-play" viewBox="0 0 24 24"><path d="M5 3v18L21 12Z"/></symbol>
+<symbol id="ic-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="ic-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+<symbol id="ic-x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="ic-bars" viewBox="0 0 24 24"><path d="M3 10v4M8 5v14M13 2v20M18 7v10M22 10v4"/></symbol>
+</svg>
 <canvas id="c"></canvas>
-<div id="hud"><div id="formula"></div><div id="stats"><b id="avg">–</b><br><small id="combo">平均点</small></div></div>
-<div id="pads" hidden><button class="pad" id="padI" style="--c:var(--don)"><b>ドン</b><small>変曲点・左クリック・D/F</small></button><button class="pad" id="padE" style="--c:var(--ka)"><b>カッ</b><small>極値・右クリック・J/K</small></button></div>
-<div class="ov" id="menu"><div class="panel">
-<button id="openSet" style="justify-content:center;margin-bottom:12px">⚙ 設定</button>
-<label class="chk"><input type="checkbox" id="infl" checked> 変曲点も使う</label>
-<div class="list" id="list"></div>
-<div class="custom"><b>自分の式</b>
-<input id="expr" type="text" value="sin(x)+cos(2x)" spellcheck="false" autocomplete="off" aria-label="y = f(x) の式">
-<label>速さ <input id="spd" type="range" min="1.5" max="6" step="0.1" value="3.4"></label>
-<button id="go" style="justify-content:center">この式で遊ぶ</button>
-<small id="err"></small>
-</div></div></div>
-<div class="ov" id="result" hidden><div class="panel">
-<div id="rf" style="font-weight:700;font-size:22px"></div>
-<div class="big" id="rs"></div>
-<p id="rd"></p>
-<div class="row"><button id="again" style="justify-content:center">もう一度</button><button id="back" style="justify-content:center">曲を選ぶ</button></div></div></div>
-<div class="ov" id="set" hidden><div class="panel"><h2>設定</h2><div class="sg" id="setbody"></div>
-<div class="row"><button id="setx" style="justify-content:center">閉じる</button><button id="setr" style="justify-content:center">初期設定に戻す</button></div></div></div>
+<div id="hud" hidden>
+ <button id="exit" aria-label="演奏を中止して選曲に戻る" title="選曲に戻る (Esc)"><svg aria-hidden="true"><use href="#ic-back"/></svg></button>
+ <div id="formula"></div>
+ <div class="fact"><span>ノーツ</span><b id="count"></b></div>
+ <div class="fact"><span>コンボ</span><b id="combo"></b></div>
+ <div class="fact"><span>平均点</span><b id="avg"></b></div>
+ <div id="progress"></div>
+</div>
+<div id="feedback" hidden><b id="call" class="display"></b><span id="detail"></span></div>
+<div id="pads" hidden>
+ <button class="pad" id="padI" style="--c:var(--don)"><i class="mark"></i><b>ドン</b> 変曲点<small></small></button>
+ <button class="pad" id="padE" style="--c:var(--ka)"><i class="mark diamond"></i><b>カッ</b> 極値<small></small></button>
+</div>
+<section id="intro" aria-label="INFINITE CHAOS タイトル画面">
+ <canvas id="stageFX" aria-hidden="true"></canvas>
+ <div class="titleArt">
+  <svg id="wordmark" viewBox="0 0 800 420" role="img" aria-label="INFINITE CHAOS" stroke="none" fill="white">
+   <defs>
+    <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f3fbff"/><stop offset="1" stop-color="#a0ccff"/></linearGradient>
+    <linearGradient id="plasma" x1=".2" x2=".45" y2="1"><stop stop-color="#acffff"/><stop offset=".28" stop-color="#95baff"/><stop offset=".56" stop-color="#b782ff"/><stop offset="1" stop-color="#ff53e6"/></linearGradient>
+    <linearGradient id="arc"><stop stop-color="#1eeeff"/><stop offset=".5" stop-color="#ece1ff"/><stop offset="1" stop-color="#ff61f3"/></linearGradient>
+    <path id="star" d="M0-32Q3-4 23 0Q3 3 0 32Q-3 3-23 0Q-3-4 0-32Z"/>
+    <!-- Custom lettering, with the same cut angles on both lines. -->
+    <g id="infiniteType">
+     <path id="letterI" d="M0 0H38V90H0Z"/>
+     <path id="letterN" transform="translate(47)" d="M0 90V0H36L73 47V0H106V90H70L33 44V90Z"/>
+     <path transform="translate(162)" d="M0 90V0H90V23H36V37H82V59H36V90Z"/>
+     <use href="#letterI" x="261"/>
+     <use href="#letterN" x="261"/>
+     <use href="#letterI" x="423"/>
+     <path transform="translate(470)" d="M0 0H104V25H70V90H34V25H0Z"/>
+     <path transform="translate(583)" d="M0 0H103L92 23H36V34H85V55H36V67H92V90H0Z"/>
+    </g>
+    <g id="chaosType" fill-rule="evenodd">
+     <path d="M31 0H137V34H55L46 43V101H137L106 135H0V31Z"/>
+     <path transform="translate(145)" d="M0 0H46V48H94V0H140V135H94V84H46V135H0Z"/>
+     <path transform="translate(289)" d="M-6 135L44 0H108L158 135H109L102 113H49L42 135ZM60 81H91L76 32Z"/>
+     <path transform="translate(451)" d="M27 0H142V108L115 135H0V27ZM55 34L46 43V101H87L96 92V34Z"/>
+     <path transform="translate(601)" d="M27 0H150L137 34H47V50H137V108L110 135H-8L4 101H91V83H0V27Z"/>
+    </g>
+    <clipPath id="letters"><use href="#infiniteType" x="62" y="132"/><use href="#chaosType" x="30" y="234"/></clipPath>
+   </defs>
+   <g transform="translate(400 69) skewX(-14)" class="infinity">
+    <path fill="none" stroke="url(#arc)" stroke-width="15" d="M0 0C-44-49-96-50-96 0S-44 49 0 0S96-50 96 0S44 49 0 0Z"/>
+    <use href="#star" fill="white"/>
+    <path fill="url(#arc)" d="M-117-5H-265L-118 3Z M117-5H265L118 3Z M-126 12H-210L-128 16Z M126 12H210L128 16Z"/>
+   </g>
+   <g transform="translate(55 0) skewX(-13)" stroke-linejoin="miter">
+    <g class="typeTop">
+     <use href="#infiniteType" x="62" y="132" stroke="#160b48" stroke-width="14" transform="translate(0 5)"/>
+     <use href="#infiniteType" x="62" y="132" fill="#36e5ff" transform="translate(-4 4)"/>
+     <use href="#infiniteType" x="62" y="132" fill="url(#ice)" stroke="#fff" stroke-width="1"/>
+     <path fill="#c2f8ff" d="M54 132H-8L54 143ZM54 151H12L54 157Z M54 200H21L54 205Z"/>
+    </g>
+    <g class="typeBottom">
+     <use href="#chaosType" x="30" y="234" stroke="#180738" stroke-width="16" transform="translate(0 6)"/>
+     <use href="#chaosType" x="30" y="234" fill="#6e28ee" transform="translate(4 8)"/>
+     <use href="#chaosType" x="30" y="234" fill="url(#plasma)" stroke="#ffeaff" stroke-width="2"/>
+     <path fill="#fd75fb" d="M737 367H817L747 361ZM750 354H795L757 349ZM760 342H797L766 337Z"/>
+    </g>
+    <g clip-path="url(#letters)"><path class="sheen" fill="#fff" d="M0 100H86L-50 400H-136Z M100 100H123L-13 400H-36Z"/></g>
+    <g transform="translate(747 130)"><use href="#star" class="glint"/></g>
+    <g transform="translate(36 360)"><use href="#star" class="glint lateGlint"/></g>
+   </g>
+  </svg>
+  <div class="reading" aria-hidden="true">インフィニット　カオス</div>
+  <button id="enterTitle" aria-label="スタート、楽曲選択へ"><span class="display">PRESS START</span></button>
+  <div class="startHint">タップ / Enter でスタート</div>
+ </div>
+ <div class="sweep" aria-hidden="true"></div>
+</section>
+<div id="menu" hidden>
+ <header><div class="wrap">
+  <button id="returnTitle" class="brand display" title="タイトル画面に戻る" aria-label="INFINITE CHAOS タイトル画面に戻る"><svg viewBox="0 0 54 42" aria-hidden="true"><defs><linearGradient id="logo"><stop stop-color="#53e7ff"/><stop offset=".53" stop-color="#9c6aff"/><stop offset="1" stop-color="#f06aff"/></linearGradient></defs><path d="M5 21v6m9-15v22M23 4v34M32 10v20m9-24v18m9-8v4" transform="translate(5) skewX(-14)" stroke="url(#logo)" stroke-width="6"/></svg><span>INFINITE <em>CHAOS</em></span></button>
+  <div class="actions"><button id="openHelp" aria-label="遊び方"><svg aria-hidden="true"><use href="#ic-help"/></svg>遊び方</button><button id="openSet" aria-label="設定"><svg aria-hidden="true"><use href="#ic-gear"/></svg>設定</button></div>
+ </div></header>
+ <main>
+  <div class="title">
+   <h1 class="display">MUSIC SELECT <small>楽曲選択</small></h1>
+   <div class="controls">
+    <label class="chk">変曲点も使う<input type="checkbox" id="infl" checked role="switch"></label>
+    <button id="openCustom"><span class="fx">ƒx</span> 自分の式</button>
+   </div>
+  </div>
+  <div class="library">
+   <section class="selection" aria-label="選択中の楽曲">
+    <div class="jacket">
+     <div class="cover">
+      <span class="art first" id="coverArt"></span>
+      <span class="trackTag"><svg aria-hidden="true"><use href="#ic-bars"/></svg><span id="trackNo"></span></span>
+      <div id="song" aria-live="polite"></div>
+      <svg id="wave" viewBox="0 0 500 68" preserveAspectRatio="none" aria-hidden="true">
+       <defs><linearGradient id="spectrum"><stop stop-color="#48e7ff"/><stop offset=".52" stop-color="#b082ff"/><stop offset="1" stop-color="#ff61b2"/></linearGradient></defs>
+       <path d="M0 34H500" stroke="#b8acff45" stroke-width="1" stroke-dasharray="4 5"/>
+       <path id="curve" stroke="url(#spectrum)" style="filter:drop-shadow(0 0 4px #9064ff)"/>
+       <g id="dots" stroke="#fff" stroke-width="1.4"></g>
+      </svg>
+     </div>
+     <div class="facts">
+      <div class="fact"><span><svg aria-hidden="true"><use href="#ic-note"/></svg>ノーツ数</span><b id="total"></b></div>
+      <div class="fact"><span><svg aria-hidden="true"><use href="#ic-clock"/></svg>演奏時間</span><b id="duration"></b></div>
+      <div class="fact"><span><svg aria-hidden="true"><use href="#ic-cup"/></svg>自己ベスト</span><b id="record"></b></div>
+     </div>
+    </div>
+    <button id="play" class="primary"><svg aria-hidden="true"><use href="#ic-play"/></svg>プレイ<kbd>ENTER</kbd></button>
+   </section>
+   <div class="list" id="list" aria-label="楽曲一覧"></div>
+  </div>
+ </main>
+ <footer><div class="wrap">
+  <div class="guide desktop"><span class="hint"><kbd>↑</kbd><kbd>↓</kbd> 選曲</span><span class="hint"><kbd>Enter</kbd> プレイ</span></div>
+  <div class="guide">
+   <span class="hint" id="guideI"><i class="mark"></i>変曲点<span class="keys" id="keysI"></span></span>
+   <span class="hint"><i class="mark diamond"></i>極値<span class="keys" id="keysE"></span></span>
+  </div>
+ </div></footer>
+</div>
+<div id="result" hidden><div class="panel">
+ <h2 class="display" style="font-size:26px">RESULT</h2>
+ <div id="rf"></div>
+ <div class="scoreline"><b class="display" id="rank"></b><div class="fact"><span>平均点</span><b class="display" id="rs"></b></div></div>
+ <div class="facts">
+  <div class="fact"><span>ぴったり</span><b id="perfect"></b></div>
+  <div class="fact"><span>最大コンボ</span><b id="maxCombo"></b></div>
+  <div class="fact"><span>ミス</span><b id="miss"></b></div>
+ </div>
+ <div id="rd"></div>
+ <div class="row"><button id="back">曲を選ぶ</button><button class="primary" id="again">もう一度</button></div>
+</div></div>
+<dialog id="help" aria-labelledby="helpTitle">
+ <h2 id="helpTitle">遊び方<button class="close" aria-label="閉じる"><svg aria-hidden="true"><use href="#ic-x"/></svg></button></h2>
+ <p>グラフは右から左へ流れます。印の中心が縦の判定線に重なったら、形に合うキーか画面下のボタンを押しましょう。</p>
+ <div class="hint"><i class="mark"></i>変曲点（ドン）<small id="helpI"></small></div>
+ <div class="hint"><i class="mark diamond"></i>極値（カッ）<small id="helpE"></small></div>
+ <p>タイミングがぴったりなら100点。80点以上でコンボが続きます。まずは「変曲点も使う」をオフにして、山と谷だけで練習できます。</p>
+</dialog>
+<dialog id="custom" aria-labelledby="customTitle">
+ <h2 id="customTitle">自分の式<button class="close" aria-label="閉じる"><svg aria-hidden="true"><use href="#ic-x"/></svg></button></h2>
+ <form class="custom" id="customForm">
+  <label for="expr">y = f(x) の式</label>
+  <input id="expr" type="text" value="sin(x)+cos(2x)" spellcheck="false" autocomplete="off">
+  <label>速さ <input id="spd" type="range" min="1.5" max="6" step="0.1" value="3.4"><output id="speed">3.4</output></label>
+  <small id="err" role="alert"></small>
+  <button id="go" class="primary"><svg aria-hidden="true"><use href="#ic-play"/></svg>この式で遊ぶ</button>
+ </form>
+</dialog>
+<dialog id="set" aria-labelledby="settingsTitle"><h2 id="settingsTitle">設定<button class="close" aria-label="閉じる"><svg aria-hidden="true"><use href="#ic-x"/></svg></button></h2><div class="sg" id="setbody"></div>
+ <div class="row"><button id="setr">初期設定に戻す</button><button id="setx" class="primary">閉じる</button></div>
+</dialog>
 <script>
 const CURVES=[
  {label:'y = sin x',f:u=>Math.sin(u),speed:4},
@@ -109,7 +494,7 @@ let W=0,H=0,dpr=1;
 function resize(){dpr=window.devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
 
-let state='menu',cur=CURVES[0],ampS=0,notes=[],startPerf=0,scores=[],combo=0,flash=-9,pops=[],best={},audio=null;
+let state='title',cur=CURVES[0],ampS=0,notes=[],startPerf=0,scores=[],combo=0,flash=-1000,best={},audio=null;
 const $=id=>document.getElementById(id);
 const col=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
 
@@ -196,63 +581,238 @@ function drum(k,vol){
   s.buffer=buf;g.gain.value=v*1.5;s.connect(h).connect(g).connect(audio.destination);s.start(t);
  }
 }
-function start(c){
+let selected=0,highest=0,feedbackAnim,animationFrame;
+const two=n=>String(n).padStart(2,'0');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+// The title has its own clock. No chart or judgement timer runs during the opening.
+const intro=$('intro'),stage=$('stageFX'),fx=stage.getContext('2d');
+let introFrame,introStart;
+const sparks=Array.from({length:72},()=>[Math.random(),Math.random(),Math.random()]);
+function drawIntro(now){
+ const still=reduceMotion.matches,t=still?2:(now-introStart)/1000;
+ const pulse=Math.pow(.5+.5*Math.cos(t*Math.PI*4),4);
+ fx.clearRect(0,0,W,H);
+ const spectrum=fx.createLinearGradient(0,0,W,0);
+ spectrum.addColorStop(0,'#3adaff');spectrum.addColorStop(.44,'#ae7aff');spectrum.addColorStop(1,'#ff51c8');
+ // A moving ribbon and a short spectrum along the bottom of the stage.
+ fx.fillStyle=fx.strokeStyle=spectrum;
+ const unit=Math.max(4,W/220);
+ for(let x=0;x<W;x+=unit){
+  const a=x/unit;
+  const h=.08+.39*Math.abs(Math.cos(a*.066-t*2))+.22*Math.sin(a*.36+t*4)+.18*Math.cos(a*8.4-t*8)+pulse*.15;
+  fx.globalAlpha=.28+.18*h;
+  fx.fillRect(x,H,unit*.62,-Math.max(2,h*H*.087));
+ }
+ for(let i=0;i<5;i++){
+  fx.globalAlpha=i===0 ? .74 : .18;
+  fx.lineWidth=i===0?1.8:1;
+  fx.beginPath();
+  for(let x=0;x<=W+4;x+=4){
+   const u=x/W,phase=u*15-t*1.8+i*.16;
+   const y=.91+Math.sin(phase)*(.025+pulse*.006)+Math.cos(phase*.47+t)*.023;
+   fx.lineTo(x,H*y);
+  }
+  fx.stroke();
+ }
+ for(const [a,b,c] of sparks){
+  const x=W*((a+t*(.008+c*.015))%1),y=H*((b+1-(t*(.015+c*.019))%1)%1);
+  fx.globalAlpha=(.44+.38*Math.sin(t*2+a*28))*(x>W*.58&&y<H*.54 ? .48 : 1);
+  fx.fillStyle=c>.72?'#68f6ff':c>.4?'#ff98fa':'#fff';
+  const size=(1+c*3)*(1+pulse*.28);
+  fx.beginPath();fx.moveTo(x+size,y-size*2);fx.lineTo(x+size*.6,y);
+  fx.lineTo(x-size,y+size*2);fx.lineTo(x-size*.6,y);fx.fill();
+ }
+ fx.globalAlpha=1;
+ if(!still)introFrame=requestAnimationFrame(drawIntro);
+}
+function sizeStage(){
+ if(state!=='title')return;
+ cancelAnimationFrame(introFrame);
+ const ratio=Math.min(2,dpr);
+ stage.width=W*ratio;stage.height=H*ratio;fx.setTransform(ratio,0,0,ratio,0,0);
+ drawIntro(performance.now());
+}
+function openTitle(){
+ state='title';$('menu').hidden=true;intro.hidden=false;
+ introStart=performance.now();sizeStage();
+}
+function enableSound(){
  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
  if(audio.state==='suspended')audio.resume();
- if(c.make)c=Object.assign({},c,c.make());if(c.infl!==undefined)$('infl').checked=c.infl;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();cur=c;const r=analyze(c);ampS=0;notes=r.out;scores=[];combo=0;pops=[];
- startPerf=performance.now();state='play';melStop();melStart();
- $('menu').hidden=true;$('result').hidden=true;$('pads').hidden=false;$('formula').textContent=c.label;
- $('avg').textContent='–';$('combo').textContent='平均点';
 }
-function pop(text,x,y,color){pops.push({text,x,y,color,born:performance.now()})}
+function titleSound(){
+ if(!S.vol||!(window.AudioContext||window.webkitAudioContext))return;
+ enableSound();
+ drum('i',.22);
+ const beat=audio.currentTime;
+ [392,523.25,659.25,784,1046.5].forEach((freq,i)=>{
+  const o=audio.createOscillator(),g=audio.createGain(),t=beat+i*.055;
+  o.type='triangle';o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.105*S.vol,t+.008);
+  g.gain.exponentialRampToValueAtTime(.0001,t+.3);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.31);
+ });
+}
+function enterMenu(){
+ if(state!=='title')return;
+ state='opening';cancelAnimationFrame(introFrame);
+ const menu=$('menu');
+ menu.hidden=false;menu.inert=true;
+ function ready(){
+  intro.hidden=true;intro.classList.remove('leaving');
+  menu.inert=false;state='menu';
+ }
+ if(reduceMotion.matches)ready();
+ else{
+  intro.classList.add('leaving');
+  intro.animate([{opacity:1,offset:.35},{opacity:0}],{duration:560}).finished.then(ready);
+ }
+ titleSound();
+}
+addEventListener('resize',sizeStage);
+reduceMotion.addEventListener('change',sizeStage);
+intro.onclick=enterMenu;
+$('returnTitle').onclick=openTitle;
+
+function start(c,chart){
+ if(c.make)c=Object.assign({},c,c.make());
+ if(c.infl!==undefined)$('infl').checked=c.infl;
+ notes=chart||analyze(c).out;
+ if(!notes.length)return;
+ enableSound();
+ document.activeElement?.blur();
+ cur=c;ampS=0;scores=[];combo=highest=0;flash=-1000;
+ startPerf=performance.now();state='play';melStop();melStart();
+ $('menu').hidden=$('result').hidden=true;
+ $('hud').hidden=$('pads').hidden=$('feedback').hidden=false;
+ $('padI').hidden=!useInfl();
+ $('formula').textContent=c.label;
+ updateHud();
+ feedback('READY',useInfl()?'丸とひし形を打ち分けよう':'ひし形だけをタップ',col('accent'),1600);
+ animationFrame=requestAnimationFrame(frame);
+}
+function feedback(label,detail,color,duration=550){
+ const el=$('feedback');
+ $('call').textContent=label;$('detail').textContent=detail;el.style.color=color;
+ feedbackAnim?.cancel();
+ feedbackAnim=el.animate([
+  {opacity:1,scale:reduceMotion.matches?'1':'1.15'},
+  {opacity:1,scale:'1',offset:.22},{opacity:1,offset:.65},{opacity:0}
+ ],{duration,fill:'forwards'});
+}
 function tap(k){
  if(state!=='play')return;
  flash=performance.now();
+ const pad=$(k==='i'?'padI':'padE');
+ pad.classList.remove('hit');void pad.offsetWidth;pad.classList.add('hit');
  const t=songTime()-S.off/1000;let b=null;
  for(const n of notes)if(n.state===0&&Math.abs(n.t-t)<WIN&&(!b||Math.abs(n.t-t)<Math.abs(b.t-t)))b=n;
- const cx=W*0.28;
- if(!b){beep(180,0.05,0.08);pop('ここじゃない',cx,H*0.2,col('muted'));return}
- if(b.k!==k){b.state=2;combo=0;beep(120,0.15,0.2);pop('違う',cx+70,H*0.22,note);updateHud();return}
+ if(!b){beep(180,0.05,0.08);feedback('空打ち','',col('muted'),350);return}
+ if(b.k!==k){
+  b.state=2;combo=0;beep(120,0.15,0.2);
+  feedback('MISS',b.k==='i'?'変曲点（ドン）':'極値（カッ）',col('note'));updateHud();return;
+ }
  const dt=(t-b.t)*1000,ad=Math.abs(dt);
  const s=ad<=PERFECT_MS?100:Math.max(0,Math.round(100*(1-ad/(WIN*1000))));
- b.state=1;b.score=s;scores.push(s);
- combo=s>=80?combo+1:0;
+ b.state=1;b.score=s;b.hitAt=flash;scores.push(s);
+ combo=s>=80?combo+1:0;highest=Math.max(highest,combo);
+ if(combo&&!reduceMotion.matches)$('combo').animate([{scale:1.3},{scale:1}],{duration:165});
  drum(b.k,0.35);
  const tag=s===100?'ぴったり！':(dt<0?'早い ':'遅い ')+Math.round(ad)+'ms';
- pop(s+'点',cx+70,H*0.22,s===100?col('gold'):col('ink'));
- pop(tag,cx+70,H*0.22+26,col('muted'));
+ feedback(s===100?'PERFECT':s>=80?'GREAT':'GOOD',s+'点　'+tag,col(s===100?'gold':s>=80?'ka':'ink'));
  updateHud();
 }
 function updateHud(){
  const judged=notes.filter(n=>n.state!==0).length;
  const sum=scores.reduce((a,b)=>a+b,0);
  $('avg').textContent=judged?(sum/judged).toFixed(1):'–';
- $('combo').textContent='平均点　'+combo+' コンボ　'+judged+'/'+notes.length;
+ $('combo').textContent=combo;
+ $('count').textContent=judged+'/'+notes.length;
+ $('progress').style.width=100*judged/notes.length+'%';
+}
+function hideField(){
+ cancelAnimationFrame(animationFrame);feedbackAnim?.cancel();melStop();
+ $('hud').hidden=$('pads').hidden=$('feedback').hidden=true;
 }
 function finish(){
- state='result';melStop();
+ state='result';hideField();
  const sum=scores.reduce((a,b)=>a+b,0),avg=sum/notes.length;
  const rank=avg>=95?'S':avg>=85?'A':avg>=70?'B':avg>=50?'C':'D';
  const p=scores.filter(s=>s===100).length,miss=notes.filter(n=>n.state===2).length;
  best[cur.label]=Math.max(best[cur.label]||0,avg);
  $('rf').textContent=cur.label;
- $('rs').textContent=avg.toFixed(1)+'点 '+rank;
- $('rd').textContent='ぴったり '+p+' 回　ミス '+miss+' 回　自己ベスト '+best[cur.label].toFixed(1)+'点';
- $('result').hidden=false;$('pads').hidden=true;buildMenu();
+ $('rank').textContent=rank;$('rs').textContent=avg.toFixed(1);
+ $('rank').style.color=col(({S:'gold',A:'ka',B:'mint',C:'accent',D:'muted'})[rank]);
+ $('perfect').textContent=p;$('miss').textContent=miss;$('maxCombo').textContent=highest;
+ $('rd').textContent=(highest===notes.length?'FULL COMBO　':'')+'自己ベスト '+best[cur.label].toFixed(1)+'点';
+ $('result').hidden=false;$('again').focus();
+}
+function toMenu(){
+ state='menu';hideField();
+ $('result').hidden=true;$('menu').hidden=false;
+ showTrack(selected);
+}
+function jacket(el,index){
+ el.classList.toggle('first',index===0);
+ // The remaining covers are a 3 x 4 sprite sheet, inset to hide shared edges.
+ el.style.setProperty('--x',((index-1)%3*49.68+.32)+'%');
+ el.style.setProperty('--y',(Math.floor((index-1)/3)*33.12+.32)+'%');
+}
+function preview(c,chart){
+ const end=chart.length?(chart[Math.min(chart.length-1,7)].u+.7):Math.PI*4;
+ const samples=Array.from({length:251},(_,i)=>c.make?Math.sin(i/13)*Math.cos(i/35):c.f(end*i/250));
+ const scale=24/Math.max(...samples.map(Math.abs));
+ $('curve').setAttribute('d',samples.map((v,i)=>(i?'L':'M')+2*i+' '+(34-v*scale).toFixed(2)).join(''));
+ const dots=$('dots');dots.replaceChildren();
+ for(const n of chart){
+  if(n.u>end)break;
+  const x=500*n.u/end,y=34-n.v*scale;
+  const dot=document.createElementNS('http://www.w3.org/2000/svg','path');
+  dot.setAttribute('d',n.k==='i'?'M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0':'M0 -6L6 0 0 6 -6 0Z');
+  dot.setAttribute('transform','translate('+x+' '+y+')');
+  dot.setAttribute('fill',n.k==='i'?'#ff448d':'#21dfff');dots.append(dot);
+ }
+}
+function showTrack(index){
+ selected=index;
+ const c=CURVES[index],chart=c.make?[]:analyze(c).out;
+ Array.from($('list').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+ jacket($('coverArt'),index);
+ $('trackNo').textContent='TRACK '+two(index+1)+' / '+CURVES.length;
+ $('song').textContent=c.label;$('song').classList.toggle('long',c.label.length>15);
+ $('total').textContent=chart.length||'？';
+ const secs=chart.length?Math.round(chart.at(-1).t+LEAD+.8):0;
+ $('duration').textContent=secs?Math.floor(secs/60)+':'+two(secs%60):'–:––';
+ $('record').textContent=best[c.label]?.toFixed(1)??'–';
+ $('guideI').hidden=!useInfl();
+ preview(c,chart);
 }
 function buildMenu(){
- const l=$('list');l.innerHTML='';
- CURVES.forEach(c=>{
-  const b=document.createElement('button');
-  b.innerHTML='<span class="f"></span><small></small>';
-  b.firstChild.textContent=c.label;
-  b.lastChild.textContent=best[c.label]?'ベスト '+best[c.label].toFixed(1):'';
-  b.onclick=()=>start(c);l.appendChild(b);
+ const list=$('list');list.replaceChildren();
+ // Relative chart difficulty at default speed, independent of the input timing setting.
+ const levels=[1,1,2,3,4,2,3,5,4,5,5,0];
+ CURVES.forEach((c,i)=>{
+  const level=levels[i],b=document.createElement('button');
+  const [label,color]=!level?['RANDOM','accent']:level<=1?['EASY','mint']:level<=3?['NORMAL','blue']:['HARD','hard'];
+  b.className='track';
+  b.innerHTML='<span class="num display"></span><span class="art"></span><span class="f"></span><span class="level"></span>'+
+   '<svg class="arrow" aria-hidden="true"><use href="#ic-right"/></svg><span class="equalizer"><i></i><i></i><i></i><i></i></span>';
+  b.querySelector('.num').textContent=two(i+1);
+  jacket(b.querySelector('.art'),i);
+  const name=b.querySelector('.f');name.textContent=c.label;name.classList.toggle('long',c.label.length>17);
+  const meter=b.querySelector('.level');meter.style.setProperty('--level','var(--'+color+')');
+  meter.innerHTML=label+'<i>'+'<b></b>'.repeat(level)+'<b class="off"></b>'.repeat(5-level)+'</i>';
+  b.onclick=()=>{
+   showTrack(i);
+   if(!reduceMotion.matches)$('coverArt').animate([{opacity:.6,scale:'1.035'},{opacity:1,scale:'1'}],{duration:240});
+  };
+  list.append(b);
  });
+ showTrack(selected);
 }
 
 // ---- settings ----
-const DEF={keys:{i:['KeyD','KeyF'],e:['KeyJ','KeyK']},swap:false,off:0,spd:1,diff:1,vol:0.7,tick:true,theme:'auto',mel:true,scale:'pent',melv:0.6};
+const DEF={keys:{i:['KeyD','KeyF'],e:['KeyJ','KeyK']},swap:false,off:0,spd:1,diff:1,vol:0.7,tick:true,theme:'dark',mel:true,scale:'pent',melv:0.6};
 const DIFFS=[{w:0.26,p:20},{w:0.2,p:12},{w:0.14,p:6}];
 const clamp=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
 let S=JSON.parse(JSON.stringify(DEF)),binding=null;
@@ -267,12 +827,22 @@ try{
 }catch(e){}
 const save=()=>{try{localStorage.setItem('wr-set',JSON.stringify(S))}catch(e){}};
 const kn=c=>c.replace(/^(Key|Digit)/,'').replace(/^Arrow/,'');
+const systemLight=matchMedia('(prefers-color-scheme: light)');
+systemLight.addEventListener('change',()=>{if(S.theme==='auto')apply()});
 function apply(){
  WIN=DIFFS[S.diff].w;PERFECT_MS=DIFFS[S.diff].p;
- if(S.theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',S.theme);
+ document.documentElement.dataset.theme=S.theme==='auto'?(systemLight.matches?'light':'dark'):S.theme;
  const kk=t=>S.keys[t].filter(Boolean).map(kn).join('/')||'キー未設定';
  $('padI').querySelector('small').textContent=(S.swap?'右':'左')+'クリック '+kk('i');
  $('padE').querySelector('small').textContent=(S.swap?'左':'右')+'クリック '+kk('e');
+ for(const side of ['I','E']){
+  $('help'+side).textContent=$('pad'+side).querySelector('small').textContent;
+  const group=$('keys'+side);group.replaceChildren();
+  for(const code of S.keys[side.toLowerCase()].filter(Boolean)){
+   const key=document.createElement('kbd');key.textContent=kn(code);group.append(key);
+  }
+ }
+
 }
 function sRow(title,hint){
  const w=document.createElement('div');w.className='sl';
@@ -283,7 +853,7 @@ function sRow(title,hint){
 }
 function sRange(title,hint,min,max,step,get,set,fmt){
  const [w,c]=sRow(title,hint),r=document.createElement('input'),v=document.createElement('span');
- r.type='range';r.min=min;r.max=max;r.step=step;r.value=get();v.className='val';v.textContent=fmt(get());
+ r.type='range';r.setAttribute('aria-label',title);r.min=min;r.max=max;r.step=step;r.value=get();v.className='val';v.textContent=fmt(get());
  r.oninput=()=>{set(+r.value);v.textContent=fmt(+r.value);save();apply()};
  c.append(r,v);return w;
 }
@@ -310,7 +880,7 @@ function buildSettings(){
   sKeys('変曲点のキー','i'),
   sKeys('極値のキー','e'),
   sSeg('マウスのボタン','',[[false,'変曲点＝左　極値＝右'],[true,'変曲点＝右　極値＝左']],()=>S.swap,v=>{S.swap=v}),
-  sSeg('難易度','',[[0,'かんたん'],[1,'ふつう'],[2,'むずかしい']],()=>S.diff,v=>{S.diff=v}),
+  sSeg('判定の難易度','',[[0,'かんたん'],[1,'ふつう'],[2,'むずかしい']],()=>S.diff,v=>{S.diff=v}),
   sRange('流れる速さ','',0.5,1.5,0.05,()=>S.spd,v=>{S.spd=v},v=>'×'+v.toFixed(2)),
   sRange('ずれ補正','',-200,200,5,()=>S.off,v=>{S.off=v},v=>(v>0?'+':'')+v+'ms'),
   sRange('音量','',0,1,0.05,()=>S.vol,v=>{S.vol=v},v=>Math.round(v*100)+'%'),
@@ -330,12 +900,26 @@ function rebind(code){
  }
  buildSettings();
 }
-$('openSet').onclick=()=>{binding=null;buildSettings();$('set').hidden=false};
-$('setx').onclick=()=>{binding=null;$('set').hidden=true};
+for(const [button,id] of [['openSet','set'],['openHelp','help'],['openCustom','custom']]){
+ $(button).onclick=()=>{
+  if(id==='set'){binding=null;buildSettings()}
+  if(id==='custom')$('err').textContent='';
+  $(id).showModal();
+  if(id==='custom')$('expr').focus();
+ };
+ $(id).querySelector('.close').onclick=()=>$(id).close();
+}
+$('set').onclose=()=>{binding=null;showTrack(selected)};
+$('setx').onclick=()=>$('set').close();
 $('setr').onclick=()=>{S=JSON.parse(JSON.stringify(DEF));binding=null;save();apply();buildSettings()};
 apply();
 buildMenu();
+openTitle();
+$('play').onclick=()=>start(CURVES[selected]);
+$('infl').onchange=()=>showTrack(selected);
 $('again').onclick=()=>start(cur);
+$('exit').onclick=$('back').onclick=toMenu;
+$('spd').oninput=()=>$('speed').value=$('spd').value;
 function checkExpr(raw){
  let f;try{f=compile(raw)}catch(e){return '式を読み取れません'}
  const g=safe(f);let ok=0,mx=-1e9,mn=1e9;
@@ -343,30 +927,70 @@ function checkExpr(raw){
  if(ok<320||mx-mn<1e-3)return 'グラフにならない式です';
  return f;
 }
-$('go').onclick=()=>{
- const msg=$('err');msg.style.color='';msg.textContent='';
+$('customForm').onsubmit=e=>{
+ e.preventDefault();
+ const msg=$('err');msg.textContent='';
  const f=checkExpr($('expr').value);if(typeof f==='string'){msg.textContent=f;return}
- start({label:'y = '+$('expr').value.replace(/^\s*y\s*=/i,'').trim(),f,speed:+$('spd').value});
- if(notes.length<4){state='menu';melStop();$('menu').hidden=false;$('pads').hidden=true;msg.textContent='山や谷が少なすぎます'}
+ const c={label:'y = '+$('expr').value.replace(/^\s*y\s*=/i,'').trim(),f,speed:+$('spd').value};
+ const chart=analyze(c).out;
+ if(chart.length<4){msg.textContent='山や谷が少なすぎます';return}
+ $('custom').close();start(c,chart);
 };
-$('back').onclick=()=>{state='menu';$('result').hidden=true;$('menu').hidden=false;$('formula').textContent='';$('avg').textContent='–';$('combo').textContent='平均点'};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();tap((e.button===2)!==S.swap?'e':'i')});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-$('padI').addEventListener('pointerdown',e=>{e.preventDefault();tap('i')});
-$('padE').addEventListener('pointerdown',e=>{e.preventDefault();tap('e')});
+for(const k of ['i','e']){
+ const pad=$('pad'+k.toUpperCase());
+ pad.onpointerdown=e=>{e.preventDefault();tap(k)};
+ pad.oncontextmenu=e=>e.preventDefault();
+ pad.onclick=e=>{if(!e.detail)tap(k)};
+}
 addEventListener('keydown',e=>{
  if(binding){e.preventDefault();rebind(e.code);return}
+ if(document.querySelector('dialog[open]'))return;
+ if(state==='title'||state==='opening'){
+  if(e.key==='Enter'||e.code==='Space'){
+   e.preventDefault();
+   if(!e.repeat)enterMenu();
+  }
+  return;
+ }
+ if(state==='menu'){
+  if(e.code==='Escape'){openTitle();return}
+  if(e.code==='ArrowUp'||e.code==='ArrowDown'){
+   e.preventDefault();
+   showTrack((selected+(e.code==='ArrowUp'?-1:1)+CURVES.length)%CURVES.length);
+   const row=$('list').children[selected];row.focus({preventScroll:true});row.scrollIntoView({block:'nearest'});
+  }
+  if(e.code==='Enter'&&!e.repeat&&(e.target===document.body||e.target.closest('.track[aria-pressed=true]'))){
+   e.preventDefault();$('play').click();
+  }
+  return;
+ }
+ if(e.code==='Escape'){toMenu();return}
  const k=S.keys.i.includes(e.code)?'i':S.keys.e.includes(e.code)?'e':null;
  if(k&&state==='play'&&!e.repeat){e.preventDefault();tap(k)}
 });
 
+function burst(x,y,age,color){
+ if(reduceMotion.matches||age>=1)return;
+ ctx.save();ctx.translate(x,y);
+ ctx.globalAlpha=(1-age)**2;ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=10;
+ ctx.lineWidth=3;
+ ctx.beginPath();ctx.arc(0,0,16+age*46,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();
+ for(let i=0;i<12;i++){
+  ctx.rotate(Math.PI/6);
+  const r=24+age*(i%2?65:95);
+  ctx.moveTo(r,0);ctx.lineTo(r+12*(1-age),0);
+ }
+ ctx.stroke();ctx.restore();
+}
 function frame(){
- const now=performance.now();
- const c=state==='menu'?CURVES[0]:cur;
- const t=state==='menu'?now/1000-LEAD:songTime();
+ if(state!=='play')return;
+ const now=performance.now(),c=cur,t=songTime();
  const don=col('don'),ka=col('ka'),ink=col('ink'),grid=col('grid'),grid2=col('grid2'),judge=col('judge'),note=col('note'),gold=col('gold'),muted=col('muted');
  ctx.clearRect(0,0,W,H);
- const cx=W*0.28,y0=H*0.46,pxs=W*0.3,sp=SPD(c),sf=safe(c.f);
+ const cx=W*0.28,y0=H*0.5,pxs=W*0.3,sp=SPD(c),sf=safe(c.f);
  // graph paper
  const g=Math.max(28,Math.min(W,H)/14);
  ctx.lineWidth=1;
@@ -374,24 +998,31 @@ function frame(){
  for(let y=y0%g;y<H;y+=g){ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
  ctx.strokeStyle=grid2;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y0);ctx.lineTo(W,y0);ctx.stroke();
  // judge line
+ ctx.save();
+ const aura=ctx.createLinearGradient(cx-40,0,cx+40,0);
+ aura.addColorStop(0,judge+'00');aura.addColorStop(.5,judge+'40');aura.addColorStop(1,judge+'00');
+ ctx.fillStyle=aura;ctx.fillRect(cx-40,0,80,H);
+ ctx.shadowColor=judge;ctx.shadowBlur=14;
  ctx.strokeStyle=judge;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,H);ctx.stroke();
+ ctx.restore();
  // curve
  const val=px=>sf((t+(px-cx)/pxs)*sp);
  let tg=1e-6;for(let px=cx-60;px<=cx+W*0.45;px+=6){const v=val(px);if(v===v)tg=Math.max(tg,Math.abs(v))}
- ampS=ampS?ampS+(tg-ampS)*0.08:tg;const ys=H*0.26/ampS;
+ ampS=ampS?ampS+(tg-ampS)*0.08:tg;const ys=H*(H<520 ? .18 : .205)/ampS;
  const yAt=px=>y0-val(px)*ys;
- if(state==='play')melSet(val(cx)/ampS);
- ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.lineWidth=4;
+ melSet(val(cx)/ampS);
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.lineWidth=W<600?2.5:3.5;
+ ctx.shadowColor=judge;ctx.shadowBlur=10;
  for(const [from,to,al] of [[0,cx,0.3],[cx,W,1]]){
   ctx.globalAlpha=al;ctx.beginPath();
   for(let px=from;px<=to;px+=2){const y=yAt(px);px===from?ctx.moveTo(px,y):ctx.lineTo(px,y)}
   ctx.stroke();
  }
- ctx.globalAlpha=1;
- if(state==='play'){
+ ctx.globalAlpha=1;ctx.shadowBlur=0;
+ {
   // misses
   let changed=false;
-  for(const n of notes)if(n.state===0&&t-S.off/1000-n.t>WIN){n.state=2;combo=0;changed=true;pop('ミス',cx,H*0.2,note)}
+  for(const n of notes)if(n.state===0&&t-S.off/1000-n.t>WIN){n.state=2;combo=0;changed=true;feedback('MISS','見逃し',note)}
   if(changed)updateHud();
   // beat tick
   for(const n of notes){if(!n.ticked&&t>=n.t){n.ticked=true;if(S.tick)drum(n.k,0.12)}}
@@ -400,24 +1031,26 @@ function frame(){
    const px=cx+(n.t-t)*pxs;if(px<-30||px>W+30)continue;
    const py=y0-n.v*ys;
    ctx.lineWidth=3;ctx.beginPath();shape(px,py,n.k);
-   if(n.state===0){const kc=n.k==='i'?don:ka;ctx.strokeStyle=kc;ctx.stroke();ctx.globalAlpha=0.3;ctx.fillStyle=kc;ctx.fill();ctx.globalAlpha=1}
-   else if(n.state===1){ctx.fillStyle=n.score===100?gold:ink;ctx.globalAlpha=0.9;ctx.fill();ctx.globalAlpha=1}
+   if(n.state===0){const kc=n.k==='i'?don:ka;
+    ctx.save();ctx.shadowColor=kc;ctx.shadowBlur=18;ctx.fillStyle=kc;ctx.fill();
+    ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();ctx.restore();
+    ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill()}
+   else if(n.state===1){
+    const color=n.score===100?gold:n.k==='i'?don:ka;
+    ctx.fillStyle=color;ctx.globalAlpha=.48;ctx.fill();ctx.globalAlpha=1;
+    burst(cx,py,(now-n.hitAt)/420,color);
+   }
    else{ctx.strokeStyle=muted;ctx.stroke();ctx.beginPath();ctx.moveTo(px-6,py-6);ctx.lineTo(px+6,py+6);ctx.moveTo(px+6,py-6);ctx.lineTo(px-6,py+6);ctx.stroke()}
   }
   if(notes.length&&notes.every(n=>n.state!==0)&&t>notes[notes.length-1].t+0.8)finish();
  }
  // cursor on curve
  const cy=yAt(cx),age=(now-flash)/1000;
- ctx.fillStyle=judge;ctx.beginPath();ctx.arc(cx,cy,8,0,7);ctx.fill();
- if(age<0.35){ctx.strokeStyle=judge;ctx.lineWidth=3;ctx.globalAlpha=1-age/0.35;ctx.beginPath();ctx.arc(cx,cy,12+age*120,0,7);ctx.stroke();ctx.globalAlpha=1}
- // popups
- ctx.textAlign='left';
- pops=pops.filter(p=>now-p.born<900);
- for(const p of pops){const k=(now-p.born)/900;ctx.globalAlpha=1-k*k;ctx.fillStyle=p.color;ctx.font='700 '+(p.text.endsWith('点')?26:16)+"px system-ui,sans-serif";ctx.fillText(p.text,p.x,p.y-k*24)}
- ctx.globalAlpha=1;
- requestAnimationFrame(frame);
+ ctx.strokeStyle=judge;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx,cy,22,0,7);ctx.stroke();
+ ctx.fillStyle=ink;ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill();
+ if(age<0.35&&!reduceMotion.matches){ctx.strokeStyle=judge;ctx.lineWidth=3;ctx.globalAlpha=1-age/0.35;ctx.beginPath();ctx.arc(cx,cy,12+age*120,0,7);ctx.stroke();ctx.globalAlpha=1}
+ if(state==='play')animationFrame=requestAnimationFrame(frame);
 }
-frame();
 </script>
 </body>
 </html>
