@@ -519,7 +519,7 @@ function analyze(c){
 const songTime=()=>(performance.now()-startPerf)/1000-LEAD;
 const safe=f=>u=>{const v=f(u);return Math.abs(v)<1e6?v:NaN};
 const SPD=c=>c.speed*0.72*S.spd,useInfl=()=>$('infl').checked;
-function shape(x,y,k){if(k==='e'){ctx.moveTo(x,y-17);ctx.lineTo(x+14,y);ctx.lineTo(x,y+17);ctx.lineTo(x-14,y);ctx.closePath()}else ctx.arc(x,y,12,0,7)}
+function shape(k){if(k==='e'){ctx.moveTo(0,-17);ctx.lineTo(14,0);ctx.lineTo(0,17);ctx.lineTo(-14,0);ctx.closePath()}else ctx.arc(0,0,12,0,7)}
 function compile(src){
  const s=src.toLowerCase().replace(/^\s*y\s*=/,'').replace(/π/g,'pi').replace(/[×·]/g,'*').replace(/[−–]/g,'-').replace(/\s+/g,'');
  const toks=s.match(/sin|cos|tan|abs|sqrt|exp|log|pi|x|e|\d*\.?\d+|[-+*\/^()]/g)||[];
@@ -812,7 +812,7 @@ function buildMenu(){
 }
 
 // ---- settings ----
-const DEF={keys:{i:['KeyD','KeyF'],e:['KeyJ','KeyK']},swap:false,off:0,spd:1,diff:1,vol:0.7,tick:true,theme:'dark',mel:true,scale:'pent',melv:0.6};
+const DEF={keys:{i:['KeyD','KeyF'],e:['KeyJ','KeyK']},swap:false,off:0,spd:1,noteSize:100,diff:1,vol:0.7,tick:true,theme:'dark',mel:true,scale:'pent',melv:0.6};
 const DIFFS=[{w:0.26,p:20},{w:0.2,p:12},{w:0.14,p:6}];
 const clamp=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
 let S=JSON.parse(JSON.stringify(DEF)),binding=null;
@@ -821,6 +821,7 @@ try{
  if(o){
   for(const t of ['i','e'])if(o.keys&&Array.isArray(o.keys[t]))S.keys[t]=[0,1].map(k=>typeof o.keys[t][k]==='string'?o.keys[t][k].slice(0,20):'');
   S.swap=!!o.swap;S.off=clamp(o.off,-200,200,0);S.spd=clamp(o.spd,0.5,1.5,1);S.diff=clamp(o.diff,0,2,1)|0;
+  S.noteSize=clamp(o.noteSize,50,200,DEF.noteSize);
   S.vol=clamp(o.vol,0,1,0.7);S.tick=o.tick!==false;S.theme=['auto','light','dark'].includes(o.theme)?o.theme:'auto';
   S.mel=o.mel!==false;S.scale=['pent','minor','smooth'].includes(o.scale)?o.scale:'pent';S.melv=clamp(o.melv,0,1,0.6);
  }
@@ -882,6 +883,7 @@ function buildSettings(){
   sSeg('マウスのボタン','',[[false,'変曲点＝左　極値＝右'],[true,'変曲点＝右　極値＝左']],()=>S.swap,v=>{S.swap=v}),
   sSeg('判定の難易度','',[[0,'かんたん'],[1,'ふつう'],[2,'むずかしい']],()=>S.diff,v=>{S.diff=v}),
   sRange('流れる速さ','',0.5,1.5,0.05,()=>S.spd,v=>{S.spd=v},v=>'×'+v.toFixed(2)),
+  sRange('ノーツの大きさ','',50,200,5,()=>S.noteSize,v=>{S.noteSize=v},v=>v+'%'),
   sRange('ずれ補正','',-200,200,5,()=>S.off,v=>{S.off=v},v=>(v>0?'+':'')+v+'ms'),
   sRange('音量','',0,1,0.05,()=>S.vol,v=>{S.vol=v},v=>Math.round(v*100)+'%'),
   sSeg('波形メロディ','',[[true,'鳴らす'],[false,'消す']],()=>S.mel,v=>{S.mel=v}),
@@ -1027,20 +1029,22 @@ function frame(){
   // beat tick
   for(const n of notes){if(!n.ticked&&t>=n.t){n.ticked=true;if(S.tick)drum(n.k,0.12)}}
   // notes
+  const size=S.noteSize/100,margin=30*size;
   for(const n of notes){
-   const px=cx+(n.t-t)*pxs;if(px<-30||px>W+30)continue;
-   const py=y0-n.v*ys;
-   ctx.lineWidth=3;ctx.beginPath();shape(px,py,n.k);
-   if(n.state===0){const kc=n.k==='i'?don:ka;
-    ctx.save();ctx.shadowColor=kc;ctx.shadowBlur=18;ctx.fillStyle=kc;ctx.fill();
+   const px=cx+(n.t-t)*pxs;if(px<-margin||px>W+margin)continue;
+   const py=y0-n.v*ys,color=n.score===100?gold:n.k==='i'?don:ka;
+   ctx.save();ctx.translate(px,py);ctx.scale(size,size);
+   ctx.lineWidth=3;ctx.beginPath();shape(n.k);
+   if(n.state===0){
+    ctx.save();ctx.shadowColor=color;ctx.shadowBlur=18*size;ctx.fillStyle=color;ctx.fill();
     ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();ctx.restore();
-    ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill()}
+    ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill()}
    else if(n.state===1){
-    const color=n.score===100?gold:n.k==='i'?don:ka;
-    ctx.fillStyle=color;ctx.globalAlpha=.48;ctx.fill();ctx.globalAlpha=1;
-    burst(cx,py,(now-n.hitAt)/420,color);
+    ctx.fillStyle=color;ctx.globalAlpha=.48;ctx.fill();
    }
-   else{ctx.strokeStyle=muted;ctx.stroke();ctx.beginPath();ctx.moveTo(px-6,py-6);ctx.lineTo(px+6,py+6);ctx.moveTo(px+6,py-6);ctx.lineTo(px-6,py+6);ctx.stroke()}
+   else{ctx.strokeStyle=muted;ctx.stroke();ctx.beginPath();ctx.moveTo(-6,-6);ctx.lineTo(6,6);ctx.moveTo(6,-6);ctx.lineTo(-6,6);ctx.stroke()}
+   ctx.restore();
+   if(n.state===1)burst(cx,py,(now-n.hitAt)/420,color);
   }
   if(notes.length&&notes.every(n=>n.state!==0)&&t>notes[notes.length-1].t+0.8)finish();
  }
