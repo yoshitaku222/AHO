@@ -258,6 +258,21 @@ p{margin:12px 0 0;line-height:1.8;color:var(--muted)}
  .pad{height:48px;border-bottom-width:2px}
  .pad small{font-size:10px}
 }
+/* Music controls */
+#titleMusic{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + clamp(14px,3vw,34px));right:calc(env(safe-area-inset-right) + clamp(14px,3vw,34px));background:#10082bd9;border-color:#d5bfff82;color:white;font:bold 14px "Segoe UI",sans-serif;letter-spacing:.04em}
+#titleMusic:hover{border-color:#8ef1ff;box-shadow:0 0 18px #915dff99}
+#titleMusic[aria-pressed=true] svg{color:#7ef6ff}
+#menuMusic{padding:9px 11px}
+#menuMusic[aria-pressed=true]{color:var(--accent)}
+.musicToggle:disabled{opacity:.65;cursor:default}
+@media(max-width:760px){
+ #titleMusic{padding:7px 11px;font-size:12px}
+ #menuMusic{padding:7px}
+}
+@media(max-width:355px){
+ .actions{gap:5px}
+ .brand{font-size:4.6vw}
+}
 /* Title stage */
 #intro{position:fixed;inset:0;isolation:isolate;overflow:hidden;cursor:pointer;color:white;background:#0c0521;z-index:2}
 #intro:before,#intro:after,.sweep,#stageFX{position:absolute;inset:0;content:"";pointer-events:none}
@@ -320,6 +335,8 @@ p{margin:12px 0 0;line-height:1.8;color:var(--muted)}
 <symbol id="ic-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
 <symbol id="ic-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
 <symbol id="ic-x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="ic-sound" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="ic-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9ZM17 10l5 5m0-5-5 5"/></symbol>
 <symbol id="ic-bars" viewBox="0 0 24 24"><path d="M3 10v4M8 5v14M13 2v20M18 7v10M22 10v4"/></symbol>
 </svg>
 <canvas id="c"></canvas>
@@ -337,6 +354,7 @@ p{margin:12px 0 0;line-height:1.8;color:var(--muted)}
  <button class="pad" id="padE" style="--c:var(--ka)"><i class="mark diamond"></i><b>カッ</b> 極値<small></small></button>
 </div>
 <section id="intro" aria-label="INFINITE CHAOS タイトル画面">
+ <button class="musicToggle" id="titleMusic"><svg aria-hidden="true"><use href="#ic-mute"/></svg><span>BGMを再生</span></button>
  <canvas id="stageFX" aria-hidden="true"></canvas>
  <div class="titleArt">
   <svg id="wordmark" viewBox="0 0 800 420" role="img" aria-label="INFINITE CHAOS" stroke="none" fill="white">
@@ -397,7 +415,7 @@ p{margin:12px 0 0;line-height:1.8;color:var(--muted)}
 <div id="menu" hidden>
  <header><div class="wrap">
   <button id="returnTitle" class="brand display" title="タイトル画面に戻る" aria-label="INFINITE CHAOS タイトル画面に戻る"><svg viewBox="0 0 54 42" aria-hidden="true"><defs><linearGradient id="logo"><stop stop-color="#53e7ff"/><stop offset=".53" stop-color="#9c6aff"/><stop offset="1" stop-color="#f06aff"/></linearGradient></defs><path d="M5 21v6m9-15v22M23 4v34M32 10v20m9-24v18m9-8v4" transform="translate(5) skewX(-14)" stroke="url(#logo)" stroke-width="6"/></svg><span>INFINITE <em>CHAOS</em></span></button>
-  <div class="actions"><button id="openHelp" aria-label="遊び方"><svg aria-hidden="true"><use href="#ic-help"/></svg>遊び方</button><button id="openSet" aria-label="設定"><svg aria-hidden="true"><use href="#ic-gear"/></svg>設定</button></div>
+  <div class="actions"><button class="musicToggle" id="menuMusic"><svg aria-hidden="true"><use href="#ic-mute"/></svg></button><button id="openHelp" aria-label="遊び方"><svg aria-hidden="true"><use href="#ic-help"/></svg>遊び方</button><button id="openSet" aria-label="設定"><svg aria-hidden="true"><use href="#ic-gear"/></svg>設定</button></div>
  </div></header>
  <main>
   <div class="title">
@@ -584,13 +602,67 @@ function drum(k,vol){
 let selected=0,highest=0,feedbackAnim,animationFrame;
 const two=n=>String(n).padStart(2,'0');
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+// A single media element keeps the two loops exclusive and works from file://.
+const bgm=new Audio();
+bgm.loop=true;
+let bgmTrack='',fadeFrame;
+function musicControls(){
+ const playing=!bgm.paused;
+ const label=!S.vol?'全体の音量が0です':playing?'BGMを停止':'BGMを再生';
+ for(const button of [$('titleMusic'),$('menuMusic')]){
+  button.disabled=!S.vol;
+  button.title=label;
+  button.setAttribute('aria-label',label);
+  button.setAttribute('aria-pressed',playing);
+  button.querySelector('use').setAttribute('href',playing?'#ic-sound':'#ic-mute');
+ }
+ $('titleMusic').querySelector('span').textContent=playing?'BGM ON':S.vol&&S.bgmOn&&S.bgmv?'BGMを再生':'BGM OFF';
+}
+function syncBgm(){
+ const track=state==='title'?'title':state==='menu'||state==='opening'?'select':'';
+ cancelAnimationFrame(fadeFrame);
+ if(!track||!S.bgmOn||!S.bgmv||!S.vol||document.hidden){
+  bgm.pause();musicControls();return;
+ }
+ if(track!==bgmTrack){
+  bgmTrack=track;bgm.src='art/'+track+'.mp3';
+ }
+ const volume=S.vol*S.bgmv;
+ if(bgm.paused){
+  const duration=state==='opening'?520:160;
+  const start=performance.now();
+  bgm.volume=0;
+  // Autoplay can be denied until the player taps the BGM control or starts.
+  bgm.play().catch(musicControls);
+  function fade(now){
+   const progress=Math.max(0,Math.min(1,(now-start)/duration));
+   bgm.volume=volume*progress;
+   if(progress<1)fadeFrame=requestAnimationFrame(fade);
+  }
+  fadeFrame=requestAnimationFrame(fade);
+ }else bgm.volume=volume;
+ musicControls();
+}
+for(const button of [$('titleMusic'),$('menuMusic')]){
+ button.onclick=e=>{
+  e.stopPropagation();
+  if(e.detail)button.blur();
+  S.bgmOn=bgm.paused;
+  if(S.bgmOn&&!S.bgmv)S.bgmv=DEF.bgmv;
+  save();syncBgm();
+ };
+}
+bgm.onplaying=bgm.onpause=musicControls;
+document.addEventListener('visibilitychange',syncBgm);
+
 // The title has its own clock. No chart or judgement timer runs during the opening.
 const intro=$('intro'),stage=$('stageFX'),fx=stage.getContext('2d');
 let introFrame,introStart;
 const sparks=Array.from({length:72},()=>[Math.random(),Math.random(),Math.random()]);
 function drawIntro(now){
  const still=reduceMotion.matches,t=still?2:(now-introStart)/1000;
- const pulse=Math.pow(.5+.5*Math.cos(t*Math.PI*4),4);
+ const beat=still||bgm.paused?t*2:bgm.currentTime*150/60;
+ const pulse=Math.pow(.5+.5*Math.cos(beat*Math.PI*2),4);
  fx.clearRect(0,0,W,H);
  const spectrum=fx.createLinearGradient(0,0,W,0);
  spectrum.addColorStop(0,'#3adaff');spectrum.addColorStop(.44,'#ae7aff');spectrum.addColorStop(1,'#ff51c8');
@@ -634,7 +706,7 @@ function sizeStage(){
 }
 function openTitle(){
  state='title';$('menu').hidden=true;intro.hidden=false;
- introStart=performance.now();sizeStage();
+ introStart=performance.now();sizeStage();syncBgm();
 }
 function enableSound(){
  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
@@ -645,7 +717,7 @@ function titleSound(){
  enableSound();
  drum('i',.22);
  const beat=audio.currentTime;
- [392,523.25,659.25,784,1046.5].forEach((freq,i)=>{
+ [293.66,440,554.37,659.25,880].forEach((freq,i)=>{
   const o=audio.createOscillator(),g=audio.createGain(),t=beat+i*.055;
   o.type='triangle';o.frequency.value=freq;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.105*S.vol,t+.008);
@@ -667,7 +739,7 @@ function enterMenu(){
   intro.classList.add('leaving');
   intro.animate([{opacity:1,offset:.35},{opacity:0}],{duration:560}).finished.then(ready);
  }
- titleSound();
+ titleSound();syncBgm();
 }
 addEventListener('resize',sizeStage);
 reduceMotion.addEventListener('change',sizeStage);
@@ -682,7 +754,7 @@ function start(c,chart){
  enableSound();
  document.activeElement?.blur();
  cur=c;ampS=0;scores=[];combo=highest=0;flash=-1000;
- startPerf=performance.now();state='play';melStop();melStart();
+ state='play';syncBgm();startPerf=performance.now();melStop();melStart();
  $('menu').hidden=$('result').hidden=true;
  $('hud').hidden=$('pads').hidden=$('feedback').hidden=false;
  $('padI').hidden=!useInfl();
@@ -748,7 +820,7 @@ function finish(){
  $('result').hidden=false;$('again').focus();
 }
 function toMenu(){
- state='menu';hideField();
+ state='menu';hideField();syncBgm();
  $('result').hidden=true;$('menu').hidden=false;
  showTrack(selected);
 }
@@ -812,7 +884,7 @@ function buildMenu(){
 }
 
 // ---- settings ----
-const DEF={keys:{i:['KeyD','KeyF'],e:['KeyJ','KeyK']},swap:false,off:0,spd:1,noteSize:100,diff:1,vol:0.7,tick:true,theme:'dark',mel:true,scale:'pent',melv:0.6};
+const DEF={keys:{i:['KeyD','KeyF'],e:['KeyJ','KeyK']},swap:false,off:0,spd:1,noteSize:100,diff:1,vol:0.7,bgmOn:true,bgmv:0.55,tick:true,theme:'dark',mel:true,scale:'pent',melv:0.6};
 const DIFFS=[{w:0.26,p:20},{w:0.2,p:12},{w:0.14,p:6}];
 const clamp=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
 let S=JSON.parse(JSON.stringify(DEF)),binding=null;
@@ -822,6 +894,7 @@ try{
   for(const t of ['i','e'])if(o.keys&&Array.isArray(o.keys[t]))S.keys[t]=[0,1].map(k=>typeof o.keys[t][k]==='string'?o.keys[t][k].slice(0,20):'');
   S.swap=!!o.swap;S.off=clamp(o.off,-200,200,0);S.spd=clamp(o.spd,0.5,1.5,1);S.diff=clamp(o.diff,0,2,1)|0;
   S.noteSize=clamp(o.noteSize,50,200,DEF.noteSize);
+  S.bgmOn=o.bgmOn!==false;S.bgmv=clamp(o.bgmv,0,1,DEF.bgmv);
   S.vol=clamp(o.vol,0,1,0.7);S.tick=o.tick!==false;S.theme=['auto','light','dark'].includes(o.theme)?o.theme:'auto';
   S.mel=o.mel!==false;S.scale=['pent','minor','smooth'].includes(o.scale)?o.scale:'pent';S.melv=clamp(o.melv,0,1,0.6);
  }
@@ -831,6 +904,7 @@ const kn=c=>c.replace(/^(Key|Digit)/,'').replace(/^Arrow/,'');
 const systemLight=matchMedia('(prefers-color-scheme: light)');
 systemLight.addEventListener('change',()=>{if(S.theme==='auto')apply()});
 function apply(){
+ if(bgmTrack||state==='menu')syncBgm();
  WIN=DIFFS[S.diff].w;PERFECT_MS=DIFFS[S.diff].p;
  document.documentElement.dataset.theme=S.theme==='auto'?(systemLight.matches?'light':'dark'):S.theme;
  const kk=t=>S.keys[t].filter(Boolean).map(kn).join('/')||'キー未設定';
@@ -885,7 +959,8 @@ function buildSettings(){
   sRange('流れる速さ','',0.5,1.5,0.05,()=>S.spd,v=>{S.spd=v},v=>'×'+v.toFixed(2)),
   sRange('ノーツの大きさ','',50,200,5,()=>S.noteSize,v=>{S.noteSize=v},v=>v+'%'),
   sRange('ずれ補正','',-200,200,5,()=>S.off,v=>{S.off=v},v=>(v>0?'+':'')+v+'ms'),
-  sRange('音量','',0,1,0.05,()=>S.vol,v=>{S.vol=v},v=>Math.round(v*100)+'%'),
+  sRange('全体の音量','',0,1,0.05,()=>S.vol,v=>{S.vol=v},v=>Math.round(v*100)+'%'),
+  sRange('タイトル・選曲のBGM音量','',0,1,0.05,()=>S.bgmOn?S.bgmv:0,v=>{S.bgmv=v;S.bgmOn=v>0},v=>Math.round(v*100)+'%'),
   sSeg('波形メロディ','',[[true,'鳴らす'],[false,'消す']],()=>S.mel,v=>{S.mel=v}),
   sSeg('音階','',[['pent','ペンタトニック'],['minor','マイナー'],['smooth','なめらか']],()=>S.scale,v=>{S.scale=v}),
   sRange('メロディの音量','',0,1,0.05,()=>S.melv,v=>{S.melv=v},v=>Math.round(v*100)+'%'),
@@ -949,6 +1024,7 @@ for(const k of ['i','e']){
 addEventListener('keydown',e=>{
  if(binding){e.preventDefault();rebind(e.code);return}
  if(document.querySelector('dialog[open]'))return;
+ if(e.target===$('titleMusic'))return;
  if(state==='title'||state==='opening'){
   if(e.key==='Enter'||e.code==='Space'){
    e.preventDefault();
