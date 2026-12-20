@@ -1,8 +1,7 @@
 name: Deploy INFINITE CHAOS to Cloudflare Pages
 
 on:
-  push:
-    branches: [main]
+  # Pages watches main directly. Keep Actions for manual retries only.
   workflow_dispatch:
 
 permissions: {}
